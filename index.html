@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Interactivo 04 — Manejo básico de la administración sindical</title>
+<style>
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-REGULAR.TTF") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-SEMIBOLD.TTF") format("truetype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-BLACK.TTF") format("truetype");font-weight:900;font-style:normal;font-display:swap}
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-ULTRABOLD.TTF") format("truetype");font-weight:800;font-style:normal;font-display:swap}
+:root{--blue:#3155fd;--green:#58d793;--pink:#f573cf;--mint:#a4e8c6;--ink:#101010;--motion:cubic-bezier(.22,.75,.25,1);--transition:560ms}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{font-family:Friends,Arial,sans-serif;color:var(--ink);background:#fff;overflow:hidden}
+button{font:inherit}
+#app{width:100vw;height:100svh;display:grid;place-items:center;overflow:hidden;background:#fff}
+.screen{position:absolute;inset:0;display:none;place-items:center;overflow:hidden;background:#fff}
+.screen.active{display:grid;z-index:2}
+.screen.enter-forward{display:grid;z-index:3;animation:enterForward var(--transition) var(--motion) both}
+.screen.enter-back{display:grid;z-index:3;animation:enterBack var(--transition) var(--motion) both}
+.screen.leave-forward{display:grid;z-index:1;animation:leaveForward var(--transition) var(--motion) both}
+.screen.leave-back{display:grid;z-index:1;animation:leaveBack var(--transition) var(--motion) both}
+@keyframes enterForward{from{opacity:.25;transform:translateX(3.2vw)}to{opacity:1;transform:translateX(0)}}
+@keyframes enterBack{from{opacity:.25;transform:translateX(-3.2vw)}to{opacity:1;transform:translateX(0)}}
+@keyframes leaveForward{from{opacity:1;transform:translateX(0)}to{opacity:.25;transform:translateX(-2.4vw)}}
+@keyframes leaveBack{from{opacity:1;transform:translateX(0)}to{opacity:.25;transform:translateX(2.4vw)}}
+.stage{position:relative;width:min(100vw,177.7778svh);aspect-ratio:16/9;overflow:hidden;background:#fff;container-type:inline-size;isolation:isolate}
+.text-column{position:absolute;inset:0;z-index:5;pointer-events:none}
+.text-column>*{pointer-events:auto}
+.brand-home{position:absolute;left:8.54%;top:6.94%;width:12.24%;height:auto;display:block;border:0;padding:0;background:transparent;cursor:pointer;transition:transform .2s var(--motion),filter .2s ease}
+.brand-home img{display:block;width:100%;height:auto}
+.brand-home:hover{transform:scale(1.025)}
+.brand-home:active{transform:scale(.98)}
+.brand-home:focus-visible,.nav-button:focus-visible,.audio-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.module-line{position:absolute;left:8.55%;top:22.5%;height:3.72%;display:flex;align-items:center;gap:.52cqw;font-size:1.56cqw;line-height:1;white-space:nowrap}
+.module-tag{height:100%;padding:0 .72cqw;border-radius:.62cqw;display:flex;align-items:center;justify-content:center;background:var(--blue);color:#fff;font-weight:600}
+.lesson-number{color:var(--blue);font-weight:600}
+.copy-block{position:absolute}
+.title{margin:0;color:var(--blue);font-weight:900;font-size:3.78cqw;line-height:1.17;letter-spacing:.02em}
+.copy{position:absolute;margin:0;color:#111;font-weight:400;font-size:1.2cqw;line-height:1.39;letter-spacing:.01em}
+.copy strong{color:var(--blue);font-weight:800}
+.audio-player{position:absolute;z-index:9;display:flex;align-items:flex-start;gap:.35cqw;width:max-content;max-width:30cqw;color:var(--blue)}
+.audio-control{position:relative;flex:none;width:2.5cqw;height:3.55cqw;min-width:38px;min-height:54px}
+.audio-toggle{position:absolute;z-index:2;top:.28cqw;left:.28cqw;width:1.88cqw;height:1.88cqw;min-width:28px;min-height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--blue);color:#fff;cursor:pointer;transition:transform .18s var(--motion),filter .18s ease}
+.audio-toggle:hover{transform:scale(1.08);filter:brightness(1.08)}
+.audio-toggle:active{transform:scale(.94)}
+.audio-icon{width:44%;height:44%;fill:currentColor}
+.progress-ring{position:absolute;inset:0;width:2.5cqw;height:2.5cqw;min-width:38px;min-height:38px;overflow:visible;transform:rotate(-90deg);pointer-events:none}
+.ring-track,.ring-progress{fill:none;stroke-width:2.3}
+.ring-track{stroke:rgba(49,85,253,.28)}
+.ring-progress{stroke:var(--green);stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transition:stroke-dashoffset .18s linear}
+.audio-remaining{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:max(9px,.52cqw);line-height:1;white-space:nowrap;color:#3155fd}
+.speaker{width:1.78cqw;height:1.78cqw;min-width:24px;min-height:24px;object-fit:contain;margin:.52cqw 0 0}
+.audio-hint{position:absolute;left:0;top:3.08cqw;display:none;width:12cqw;max-width:26vw;color:#3155fd;font-size:max(10px,.58cqw);line-height:1.25;font-weight:400}
+.audio-hint.visible{display:block;animation:hintIn .32s var(--motion) both}
+@keyframes hintIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.slide-intro .audio-hint{top:12cqw}
+.slide-ingreso .audio-hint,.slide-egreso .audio-hint{top:6.5cqw}
+.slide-cuentas .audio-hint{top:9.5cqw}
+.slide-anticipo .audio-hint{top:13cqw}
+.visuals{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.visuals img{position:absolute;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.shape{animation:shapeDrift 8s ease-in-out infinite}
+@keyframes shapeDrift{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.photo{animation:photoIn .8s var(--motion) both}
+@keyframes photoIn{from{opacity:.45;scale:1.012}to{opacity:1;scale:1}}
+/* Intro / 2.0 */
+.slide-intro .form-magenta{left:81.54%;top:10.18%;width:22.11%;height:39.28%;z-index:1}
+.slide-intro .form-blue{left:46.76%;top:12.53%;width:24.53%;height:40.22%;z-index:1}
+.slide-intro .photo-asamblea{left:44.01%;top:2.5%;width:56.02%;height:66.82%;z-index:2}
+.slide-intro .intro-title{left:8.55%;top:26.35%;width:35.54%}
+.slide-intro .intro-copy{left:11.56%;top:43.7%;width:32.5%}
+.slide-intro .audio-player{left:6.1%;top:43.7%}
+/* 2.1 Ingreso */
+.slide-ingreso .form-one{left:40.61%;top:5.53%;width:19.04%;height:33.84%;z-index:1}
+.slide-ingreso .form-two{left:63.89%;top:3.14%;width:33.06%;height:58.73%;z-index:1}
+.slide-ingreso .photo-personas{left:47.5%;top:7.04%;width:52.5%;height:62.28%;z-index:2}
+.slide-ingreso .photo-datafono{left:29.84%;top:0;width:34.53%;height:44.9%;z-index:3}
+.slide-ingreso .ingreso-title{left:11.21%;top:31.98%;width:28%}
+.slide-ingreso .ingreso-copy{left:14.08%;top:42.3%;width:29.8%}
+.slide-ingreso .audio-player{left:8.7%;top:42.9%}
+/* 2.2 Gasto o egreso */
+.slide-egreso .form-one{left:43.54%;top:8.8%;width:29.63%;height:57.13%;z-index:1}
+.slide-egreso .form-two{left:74.64%;top:4.91%;width:24.48%;height:51.03%;z-index:1}
+.slide-egreso .photo-gasto{left:52.19%;top:4.91%;width:47.8%;height:64.38%;z-index:2}
+.slide-egreso .photo-alcancia{left:38.18%;top:31.1%;width:35%;height:41.48%;z-index:3}
+.slide-egreso .egreso-title{left:11.3%;top:33.15%;width:37%}
+.slide-egreso .egreso-copy{left:14.32%;top:42.2%;width:29.3%}
+.slide-egreso .audio-player{left:8.7%;top:42.9%}
+/* 2.3 Cuentas por pagar */
+.slide-cuentas .form-one{left:78.06%;top:25.33%;width:10.48%;height:18.63%;z-index:1}
+.slide-cuentas .form-two{left:48.21%;top:10%;width:29.6%;height:52.59%;z-index:1}
+.slide-cuentas .photo-justicia{left:28.39%;top:1.35%;width:52%;height:61.63%;z-index:2}
+.slide-cuentas .photo-cuentas{left:39.82%;top:-2.87%;width:60.2%;height:69.26%;z-index:3}
+.slide-cuentas .cuentas-title{left:14.79%;top:33.15%;width:34%}
+.slide-cuentas .cuentas-copy{left:15%;top:42.87%;width:32.24%}
+.slide-cuentas .audio-player{left:8.7%;top:42.9%}
+/* 2.4 Anticipo pendiente */
+.slide-anticipo .form-one{left:50.73%;top:15.52%;width:20.43%;height:44.85%;z-index:2}
+.slide-anticipo .form-two{left:75.03%;top:18.18%;width:20.43%;height:44.85%;z-index:2}
+.slide-anticipo .photo-cajero{left:48.23%;top:0;width:50.03%;height:59.68%;z-index:1}
+.slide-anticipo .photo-anticipo{left:50.68%;top:4.44%;width:49.32%;height:64.98%;z-index:3}
+.slide-anticipo .anticipo-title{left:12.6%;top:30.18%;width:38%}
+.slide-anticipo .anticipo-copy{left:12.6%;top:38.98%;width:36.25%}
+.slide-anticipo .audio-player{left:7%;top:39.55%}
+.rule-card{position:absolute;left:12.7%;top:51.6%;width:27%;min-height:11.1%;border:1.5px solid var(--blue);border-radius:.65cqw;background:rgba(255,255,255,.97);padding:2.1cqw .8cqw .7cqw}
+.rule-label{position:absolute;left:0;top:-2.4cqw;min-width:12.5cqw;height:3.07cqw;padding:0 .75cqw;border-radius:.52cqw;background:var(--blue);color:#fff;font-size:1.4cqw;font-weight:800;display:flex;align-items:center}
+.rule-arrow{position:absolute;left:calc(100% + .6cqw);top:.1cqw;width:0;height:0;border-top:1.2cqw solid transparent;border-bottom:1.2cqw solid transparent;border-left:2.2cqw solid var(--blue)}
+.rule-copy{margin:0;color:var(--blue);font-size:1.2cqw;font-weight:800;line-height:1.27}
+.timeline{position:absolute;inset:0;z-index:12;pointer-events:none}
+.timeline-track,.timeline-progress{position:absolute;left:0;top:69.48%;height:2px}
+.timeline-track{width:100%;background:var(--green)}
+.timeline-progress{left:13.2%;width:var(--progress,0%);height:3px;background:var(--blue);transition:width .64s var(--motion)}
+.nav-button{position:absolute;top:66.38%;left:var(--step-x);width:10%;height:17%;transform:translateX(-50%);padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto}
+.nav-dot{position:absolute;left:50%;top:0;width:3.49cqw;height:3.49cqw;max-width:67px;max-height:67px;min-width:34px;min-height:34px;transform:translateX(-50%);border:0 solid var(--green);border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(49,85,253,0);transition:background .28s ease,transform .34s var(--motion),box-shadow .28s ease,border-width .2s ease}
+.nav-button:hover .nav-dot{transform:translateX(-50%) scale(1.1);box-shadow:0 0 0 5px rgba(49,85,253,.13)}
+.nav-button:active .nav-dot{transform:translateX(-50%) scale(.94)}
+.nav-button[aria-current="step"] .nav-dot{border-width:3px;background:var(--blue);box-shadow:0 0 0 0 rgba(49,85,253,0)}
+.nav-button.visited:not([aria-current="step"]) .nav-dot{box-shadow:inset 0 0 0 2px rgba(20,110,75,.2)}
+.step-label{position:absolute;left:50%;top:3.83cqw;display:none;transform:translateX(-50%);min-width:3.05cqw;padding:.12cqw .45cqw;border-radius:.42cqw;background:var(--green);color:#050505;font-size:1.56cqw;font-weight:900;line-height:1.2;white-space:nowrap;transition:transform .2s var(--motion)}
+.nav-button[aria-current="step"] .step-label{display:block;animation:labelIn .28s var(--motion) both}
+@keyframes labelIn{from{opacity:0;transform:translate(-50%,-5px)}to{opacity:1;transform:translate(-50%,0)}}
+.nav-instruction{position:absolute;left:10.8%;top:83.6%;width:14%;color:#111;font-size:1.04cqw;line-height:1.1}
+.instruction-mark{position:absolute;left:10.8%;top:80.15%;width:0;height:0;border-left:.48cqw solid transparent;border-right:.48cqw solid transparent;border-bottom:1.25cqw solid var(--blue)}
+.slide-intro .nav-button:nth-of-type(1){--step-x:13.2%}
+.slide-intro .nav-button:nth-of-type(2){--step-x:31.7%}
+.slide-intro .nav-button:nth-of-type(3){--step-x:50.2%}
+.slide-intro .nav-button:nth-of-type(4){--step-x:68.6%}
+.slide-intro .nav-button:nth-of-type(5){--step-x:87%}
+.slide-ingreso .nav-button:nth-of-type(1){--step-x:13.2%}
+.slide-ingreso .nav-button:nth-of-type(2){--step-x:31.7%}
+.slide-ingreso .nav-button:nth-of-type(3){--step-x:50.2%}
+.slide-ingreso .nav-button:nth-of-type(4){--step-x:68.6%}
+.slide-ingreso .nav-button:nth-of-type(5){--step-x:87%}
+.slide-egreso .nav-button:nth-of-type(1){--step-x:13.2%}
+.slide-egreso .nav-button:nth-of-type(2){--step-x:31.7%}
+.slide-egreso .nav-button:nth-of-type(3){--step-x:50.2%}
+.slide-egreso .nav-button:nth-of-type(4){--step-x:68.6%}
+.slide-egreso .nav-button:nth-of-type(5){--step-x:87%}
+.slide-cuentas .nav-button:nth-of-type(1){--step-x:13.2%}
+.slide-cuentas .nav-button:nth-of-type(2){--step-x:31.7%}
+.slide-cuentas .nav-button:nth-of-type(3){--step-x:50.2%}
+.slide-cuentas .nav-button:nth-of-type(4){--step-x:68.6%}
+.slide-cuentas .nav-button:nth-of-type(5){--step-x:87%}
+.slide-anticipo .nav-button:nth-of-type(1){--step-x:13.2%}
+.slide-anticipo .nav-button:nth-of-type(2){--step-x:31.7%}
+.slide-anticipo .nav-button:nth-of-type(3){--step-x:50.2%}
+.slide-anticipo .nav-button:nth-of-type(4){--step-x:68.6%}
+.slide-anticipo .nav-button:nth-of-type(5){--step-x:87%}
+@media(max-width:760px){
+ body{overflow-x:hidden;overflow-y:auto}
+ #app{display:block;width:100%;height:auto;min-height:100svh;overflow:visible}
+ .screen{position:relative;inset:auto;display:none;min-height:100svh;overflow:visible;place-items:stretch}
+ .screen.active{display:block}
+ .screen.enter-forward,.screen.enter-back{display:block;animation:mobileEnter var(--transition) var(--motion) both}
+ .screen.leave-forward,.screen.leave-back{display:block;position:absolute;inset:0 auto auto 0;width:100%;height:100%;min-height:100svh;animation:mobileLeave var(--transition) var(--motion) both}
+ @keyframes mobileEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes mobileLeave{from{opacity:1}to{opacity:0}}
+ .stage{width:100%;height:auto;min-height:100svh;aspect-ratio:auto;overflow:visible;padding:28px 20px 145px;display:flex;flex-direction:column;container-type:normal}
+ .text-column{position:relative;inset:auto;display:flex;flex-direction:column;z-index:5}
+ .brand-home{position:relative;left:auto;top:auto;width:min(154px,48vw);margin:0 0 8px;padding:4px 0}
+ .module-line{position:relative;left:auto;top:auto;height:38px;gap:8px;font-size:16px}
+ .module-tag{padding:0 11px;border-radius:8px}
+ .copy-block{position:relative;left:auto;top:auto;width:100%;margin-top:24px}
+ .title{font-size:clamp(32px,9.2vw,48px);line-height:1.04;letter-spacing:-.02em}
+ .text-column .copy{position:relative;left:auto;top:auto;width:100%;font-size:16px;line-height:1.48;letter-spacing:0}
+ .audio-player{position:relative;left:auto;top:auto;display:flex;flex-wrap:wrap;max-width:100%;margin-top:16px;gap:7px}
+ .audio-control{width:48px;height:63px;min-width:48px;min-height:63px}
+ .audio-toggle{top:6px;left:6px;width:36px;height:36px;min-width:36px;min-height:36px}
+ .progress-ring{width:48px;height:48px;min-width:48px;min-height:48px}
+ .audio-remaining{font-size:10px}
+ .speaker{width:28px;height:28px;min-width:28px;min-height:28px;margin:10px 0 0}
+ .audio-hint{position:static;top:auto;left:auto;flex-basis:100%;width:100%;max-width:100%;margin-top:4px;font-size:12px}
+ .visuals{position:relative;inset:auto;flex:none;width:100%;height:clamp(230px,67vw,390px);margin:20px 0 0;overflow:hidden;border-radius:10px}
+ .visuals img{object-fit:contain}
+ .slide-intro .visuals{height:clamp(230px,68vw,390px)}
+ .slide-intro .photo-asamblea{left:0;top:auto;right:0;bottom:0;width:100%;height:100%;object-position:right bottom}
+ .slide-intro .form-magenta{left:60%;top:5%;width:38%;height:52%}
+ .slide-intro .form-blue{left:2%;top:20%;width:42%;height:62%}
+ .slide-ingreso .visuals{height:clamp(250px,72vw,410px)}
+ .slide-ingreso .photo-personas{left:8%;top:10%;width:92%;height:90%;object-position:right bottom}
+ .slide-ingreso .photo-datafono{left:0;top:0;width:48%;height:70%;object-position:left top}
+ .slide-ingreso .form-one{left:12%;top:5%;width:42%;height:60%}
+ .slide-ingreso .form-two{left:48%;top:0;width:50%;height:77%}
+ .slide-egreso .visuals{height:clamp(250px,72vw,410px)}
+ .slide-egreso .photo-gasto{left:16%;top:0;width:84%;height:90%;object-position:right top}
+ .slide-egreso .photo-alcancia{left:0;top:33%;width:58%;height:67%;object-position:left bottom}
+ .slide-egreso .form-one{left:8%;top:9%;width:58%;height:70%}
+ .slide-egreso .form-two{left:54%;top:0;width:45%;height:65%}
+ .slide-cuentas .visuals{height:clamp(280px,80vw,430px)}
+ .slide-cuentas .photo-justicia{left:0;top:5%;width:72%;height:82%}
+ .slide-cuentas .photo-cuentas{left:18%;top:0;width:82%;height:100%}
+ .slide-cuentas .form-one{left:73%;top:27%;width:24%;height:38%}
+ .slide-cuentas .form-two{left:42%;top:8%;width:46%;height:72%}
+ .slide-anticipo .visuals{height:clamp(280px,80vw,430px)}
+ .slide-anticipo .photo-cajero{left:22%;top:0;width:78%;height:68%}
+ .slide-anticipo .photo-anticipo{left:0;top:12%;width:100%;height:88%}
+ .slide-anticipo .form-one{left:15%;top:23%;width:48%;height:67%}
+ .slide-anticipo .form-two{left:59%;top:29%;width:39%;height:65%}
+ .rule-card{position:relative;left:auto;top:auto;width:100%;min-height:0;margin-top:20px;padding:43px 16px 16px;border-radius:10px}
+ .rule-label{min-width:150px;height:37px;padding:0 13px;border-radius:8px 0 8px 0;font-size:16px}
+ .rule-arrow{left:auto;right:14px;top:8px;border-top-width:12px;border-bottom-width:12px;border-left-width:22px}
+ .rule-copy{font-size:16px;line-height:1.4}
+ .timeline{position:fixed;inset:auto 0 0;height:112px;background:rgba(255,255,255,.97);box-shadow:0 -6px 20px rgba(23,43,33,.08);backdrop-filter:blur(8px);pointer-events:none}
+ .timeline-track,.timeline-progress{top:34px;height:2px}
+ .timeline-progress{left:10%;width:var(--progress,0%)}
+ .nav-button{top:14px;width:20%;height:78px}
+ .nav-dot{width:36px;height:36px;min-width:36px;min-height:36px;border-width:0}
+ .nav-button[aria-current="step"] .nav-dot{border-width:3px}
+ .step-label{top:43px;min-width:34px;padding:3px 5px;font-size:12px;border-radius:5px}
+ .instruction-mark,.nav-instruction{display:none}
+ .slide-intro .nav-button:nth-of-type(1),.slide-ingreso .nav-button:nth-of-type(1),.slide-egreso .nav-button:nth-of-type(1),.slide-cuentas .nav-button:nth-of-type(1),.slide-anticipo .nav-button:nth-of-type(1){--step-x:10%}
+ .slide-intro .nav-button:nth-of-type(2),.slide-ingreso .nav-button:nth-of-type(2),.slide-egreso .nav-button:nth-of-type(2),.slide-cuentas .nav-button:nth-of-type(2),.slide-anticipo .nav-button:nth-of-type(2){--step-x:30%}
+ .slide-intro .nav-button:nth-of-type(3),.slide-ingreso .nav-button:nth-of-type(3),.slide-egreso .nav-button:nth-of-type(3),.slide-cuentas .nav-button:nth-of-type(3),.slide-anticipo .nav-button:nth-of-type(3){--step-x:50%}
+ .slide-intro .nav-button:nth-of-type(4),.slide-ingreso .nav-button:nth-of-type(4),.slide-egreso .nav-button:nth-of-type(4),.slide-cuentas .nav-button:nth-of-type(4),.slide-anticipo .nav-button:nth-of-type(4){--step-x:70%}
+ .slide-intro .nav-button:nth-of-type(5),.slide-ingreso .nav-button:nth-of-type(5),.slide-egreso .nav-button:nth-of-type(5),.slide-cuentas .nav-button:nth-of-type(5),.slide-anticipo .nav-button:nth-of-type(5){--step-x:90%}
+}
+@media(min-width:761px) and (max-height:600px){
+ .stage{width:min(100vw,166.6667svh)}
+ .nav-instruction{font-size:max(11px,.72cqw)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div id="app" aria-label="Interactivo sobre el registro financiero sindical">
+  <section class="screen slide-intro active" id="intro" aria-labelledby="intro-title">
+    <div class="stage">
+            <button class="brand-home" type="button" data-go="intro" aria-label="Volver al inicio"><img src="assets/figma/logo-sindical.png" alt="Manejo Básico de la Administración Sindical"></button>
+      <div class="visuals" aria-hidden="true">
+        <img class="shape form-magenta" src="assets/figma/inicio-forma-magenta.png" alt="">
+        <img class="shape form-blue" src="assets/figma/inicio-forma-azul.png" alt="">
+        <img class="photo photo-asamblea" src="assets/figma/asamblea.png" alt="">
+      </div>
+      <div class="text-column">
+        <div class="module-line"><span class="module-tag">Módulo 4</span><span class="lesson-number">Lección 2.</span></div>
+        <div class="copy-block intro-title"><h1 class="title" tabindex="-1" id="intro-title">REGISTRAR PARA<br>PODER EXPLICAR</h1></div>
+        <p class="copy intro-copy">El cierre financiero comienza mucho antes de la Asamblea o del fin de año. Comienza con registros sencillos y permanentes. Si el sindicato espera varios meses para organizar la información, tendrá que reconstruir decisiones, buscar soportes y recordar movimientos que pudieron registrarse en el momento.</p>
+        <div class="audio-player" data-track="intro">
+          <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+          <svg class="speaker" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13h6l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 12a7 7 0 0 1 0 10M24 8a13 13 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+        </div>
+      </div>
+      <nav class="timeline" aria-label="Navegación de la lección">
+        <span class="timeline-track"></span><span class="timeline-progress"></span>
+        <span class="instruction-mark" aria-hidden="true"></span><p class="nav-instruction">Click sobre los botones para tener más información</p>
+        <button class="nav-button" type="button" data-go="intro" aria-label="Inicio de la lección"><span class="nav-dot"></span><span class="step-label">2.</span></button>
+        <button class="nav-button" type="button" data-go="ingreso" aria-label="Ir a Ingreso"><span class="nav-dot"></span><span class="step-label">2.1.</span></button>
+        <button class="nav-button" type="button" data-go="egreso" aria-label="Ir a Gasto o egreso"><span class="nav-dot"></span><span class="step-label">2.2.</span></button>
+        <button class="nav-button" type="button" data-go="cuentas" aria-label="Ir a Cuentas por pagar"><span class="nav-dot"></span><span class="step-label">2.3.</span></button>
+        <button class="nav-button" type="button" data-go="anticipo" aria-label="Ir a Anticipo pendiente"><span class="nav-dot"></span><span class="step-label">2.4.</span></button>
+      </nav>
+    </div>
+  </section>
+  <section class="screen slide-ingreso" id="ingreso" aria-labelledby="ingreso-title">
+    <div class="stage">
+            <button class="brand-home" type="button" data-go="intro" aria-label="Volver al inicio"><img src="assets/figma/logo-sindical.png" alt="Manejo Básico de la Administración Sindical"></button>
+      <div class="visuals" aria-hidden="true">
+        <img class="shape form-one" src="assets/figma/ingreso-forma-1.png" alt=""><img class="shape form-two" src="assets/figma/ingreso-forma-2.png" alt="">
+        <img class="photo photo-personas" src="assets/figma/ingreso-personas.png" alt=""><img class="photo photo-datafono" src="assets/figma/ingreso-datafono.png" alt="">
+      </div>
+      <div class="text-column">
+        <div class="module-line"><span class="module-tag">Módulo 4</span><span class="lesson-number">Lección 2.</span></div>
+        <div class="copy-block ingreso-title"><h1 class="title" tabindex="-1" id="ingreso-title">Ingreso</h1></div>
+        <p class="copy ingreso-copy">Es un recurso que efectivamente entra al sindicato. Puede provenir de cuotas sindicales, aportes directos, auxilios convencionales u otros ingresos permitidos por los estatutos y la normatividad aplicable.</p>
+        <div class="audio-player" data-track="ingreso">
+          <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+          <svg class="speaker" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13h6l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 12a7 7 0 0 1 0 10M24 8a13 13 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+        </div>
+      </div>
+      <nav class="timeline" aria-label="Navegación de la lección">
+        <span class="timeline-track"></span><span class="timeline-progress"></span><span class="instruction-mark" aria-hidden="true"></span><p class="nav-instruction">Click sobre los botones para tener más información</p>
+        <button class="nav-button" type="button" data-go="intro" aria-label="Inicio de la lección"><span class="nav-dot"></span><span class="step-label">2.</span></button>
+        <button class="nav-button" type="button" data-go="ingreso" aria-label="Ir a Ingreso"><span class="nav-dot"></span><span class="step-label">2.1.</span></button>
+        <button class="nav-button" type="button" data-go="egreso" aria-label="Ir a Gasto o egreso"><span class="nav-dot"></span><span class="step-label">2.2.</span></button>
+        <button class="nav-button" type="button" data-go="cuentas" aria-label="Ir a Cuentas por pagar"><span class="nav-dot"></span><span class="step-label">2.3.</span></button>
+        <button class="nav-button" type="button" data-go="anticipo" aria-label="Ir a Anticipo pendiente"><span class="nav-dot"></span><span class="step-label">2.4.</span></button>
+      </nav>
+    </div>
+  </section>
+  <section class="screen slide-egreso" id="egreso" aria-labelledby="egreso-title">
+    <div class="stage">
+            <button class="brand-home" type="button" data-go="intro" aria-label="Volver al inicio"><img src="assets/figma/logo-sindical.png" alt="Manejo Básico de la Administración Sindical"></button>
+      <div class="visuals" aria-hidden="true">
+        <img class="shape form-one" src="assets/figma/egreso-forma-1.png" alt=""><img class="shape form-two" src="assets/figma/egreso-forma-2.png" alt="">
+        <img class="photo photo-gasto" src="assets/figma/gasto-egreso.png" alt=""><img class="photo photo-alcancia" src="assets/figma/alcancia.png" alt="">
+      </div>
+      <div class="text-column">
+        <div class="module-line"><span class="module-tag">Módulo 4</span><span class="lesson-number">Lección 2.</span></div>
+        <div class="copy-block egreso-title"><h1 class="title" tabindex="-1" id="egreso-title">Gasto o egreso</h1></div>
+        <p class="copy egreso-copy">Es un recurso utilizado para una compra, actividad, servicio u obligación del sindicato que ya fue realizada y que debe contar con el soporte correspondiente.</p>
+        <div class="audio-player" data-track="egreso">
+          <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+          <svg class="speaker" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13h6l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 12a7 7 0 0 1 0 10M24 8a13 13 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+        </div>
+      </div>
+      <nav class="timeline" aria-label="Navegación de la lección">
+        <span class="timeline-track"></span><span class="timeline-progress"></span><span class="instruction-mark" aria-hidden="true"></span><p class="nav-instruction">Click sobre los botones para tener más información</p>
+        <button class="nav-button" type="button" data-go="intro" aria-label="Inicio de la lección"><span class="nav-dot"></span><span class="step-label">2.</span></button>
+        <button class="nav-button" type="button" data-go="ingreso" aria-label="Ir a Ingreso"><span class="nav-dot"></span><span class="step-label">2.1.</span></button>
+        <button class="nav-button" type="button" data-go="egreso" aria-label="Ir a Gasto o egreso"><span class="nav-dot"></span><span class="step-label">2.2.</span></button>
+        <button class="nav-button" type="button" data-go="cuentas" aria-label="Ir a Cuentas por pagar"><span class="nav-dot"></span><span class="step-label">2.3.</span></button>
+        <button class="nav-button" type="button" data-go="anticipo" aria-label="Ir a Anticipo pendiente"><span class="nav-dot"></span><span class="step-label">2.4.</span></button>
+      </nav>
+    </div>
+  </section>
+  <section class="screen slide-cuentas" id="cuentas" aria-labelledby="cuentas-title">
+    <div class="stage">
+            <button class="brand-home" type="button" data-go="intro" aria-label="Volver al inicio"><img src="assets/figma/logo-sindical.png" alt="Manejo Básico de la Administración Sindical"></button>
+      <div class="visuals" aria-hidden="true">
+        <img class="shape form-one" src="assets/figma/cuentas-forma-1.png" alt=""><img class="shape form-two" src="assets/figma/cuentas-forma-2.png" alt="">
+        <img class="photo photo-justicia" src="assets/figma/justicia.png" alt=""><img class="photo photo-cuentas" src="assets/figma/cuentas-por-pagar.png" alt="">
+      </div>
+      <div class="text-column">
+        <div class="module-line"><span class="module-tag">Módulo 4</span><span class="lesson-number">Lección 2.</span></div>
+        <div class="copy-block cuentas-title"><h1 class="title" tabindex="-1" id="cuentas-title">Cuenta por pagar</h1></div>
+        <p class="copy cuentas-copy">Es una obligación que ya existe, pero todavía no ha sido pagada. Por ejemplo, <strong>SINTRACOMÚN</strong> recibió una asesoría jurídica por <strong>$800.000</strong> y el pago se realizará la semana siguiente. Ese dinero puede seguir apareciendo en la cuenta bancaria, pero ya está comprometido.</p>
+        <div class="audio-player" data-track="cuentas">
+          <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+          <svg class="speaker" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13h6l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 12a7 7 0 0 1 0 10M24 8a13 13 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+        </div>
+      </div>
+      <nav class="timeline" aria-label="Navegación de la lección">
+        <span class="timeline-track"></span><span class="timeline-progress"></span><span class="instruction-mark" aria-hidden="true"></span><p class="nav-instruction">Click sobre los botones para tener más información</p>
+        <button class="nav-button" type="button" data-go="intro" aria-label="Inicio de la lección"><span class="nav-dot"></span><span class="step-label">2.</span></button>
+        <button class="nav-button" type="button" data-go="ingreso" aria-label="Ir a Ingreso"><span class="nav-dot"></span><span class="step-label">2.1.</span></button>
+        <button class="nav-button" type="button" data-go="egreso" aria-label="Ir a Gasto o egreso"><span class="nav-dot"></span><span class="step-label">2.2.</span></button>
+        <button class="nav-button" type="button" data-go="cuentas" aria-label="Ir a Cuentas por pagar"><span class="nav-dot"></span><span class="step-label">2.3.</span></button>
+        <button class="nav-button" type="button" data-go="anticipo" aria-label="Ir a Anticipo pendiente"><span class="nav-dot"></span><span class="step-label">2.4.</span></button>
+      </nav>
+    </div>
+  </section>
+  <section class="screen slide-anticipo" id="anticipo" aria-labelledby="anticipo-title">
+    <div class="stage">
+            <button class="brand-home" type="button" data-go="intro" aria-label="Volver al inicio"><img src="assets/figma/logo-sindical.png" alt="Manejo Básico de la Administración Sindical"></button>
+      <div class="visuals" aria-hidden="true">
+        <img class="shape form-one" src="assets/figma/anticipo-forma-1.png" alt=""><img class="shape form-two" src="assets/figma/anticipo-forma-2.png" alt="">
+        <img class="photo photo-cajero" src="assets/figma/cajero.png" alt=""><img class="photo photo-anticipo" src="assets/figma/anticipo.png" alt="">
+      </div>
+      <div class="text-column">
+        <div class="module-line"><span class="module-tag">Módulo 4</span><span class="lesson-number">Lección 2.</span></div>
+        <div class="copy-block anticipo-title"><h1 class="title" tabindex="-1" id="anticipo-title">Anticipo pendiente</h1></div>
+        <p class="copy anticipo-copy">Es dinero entregado antes de realizar una actividad o gasto que todavía no ha sido completamente legalizado. Mientras falten soportes o exista un saldo por reintegrar, el anticipo sigue abierto.</p>
+        <div class="rule-card"><span class="rule-label">Regla práctica<span class="rule-arrow" aria-hidden="true"></span></span><p class="rule-copy">Que el dinero haya salido del banco no siempre significa que el gasto esté cerrado.</p></div>
+        <div class="audio-player" data-track="anticipo">
+          <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+          <svg class="speaker" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13h6l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 12a7 7 0 0 1 0 10M24 8a13 13 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+        </div>
+      </div>
+      <nav class="timeline" aria-label="Navegación de la lección">
+        <span class="timeline-track"></span><span class="timeline-progress"></span><span class="instruction-mark" aria-hidden="true"></span><p class="nav-instruction">Click sobre los botones para tener más información</p>
+        <button class="nav-button" type="button" data-go="intro" aria-label="Inicio de la lección"><span class="nav-dot"></span><span class="step-label">2.</span></button>
+        <button class="nav-button" type="button" data-go="ingreso" aria-label="Ir a Ingreso"><span class="nav-dot"></span><span class="step-label">2.1.</span></button>
+        <button class="nav-button" type="button" data-go="egreso" aria-label="Ir a Gasto o egreso"><span class="nav-dot"></span><span class="step-label">2.2.</span></button>
+        <button class="nav-button" type="button" data-go="cuentas" aria-label="Ir a Cuentas por pagar"><span class="nav-dot"></span><span class="step-label">2.3.</span></button>
+        <button class="nav-button" type="button" data-go="anticipo" aria-label="Ir a Anticipo pendiente"><span class="nav-dot"></span><span class="step-label">2.4.</span></button>
+      </nav>
+    </div>
+  </section>
+  <audio id="audio-player" preload="metadata"></audio>
+</div>
+<script>
+(function(){
+  const player=document.getElementById("audio-player");
+  const slides=Array.from(document.querySelectorAll(".screen"));
+  const ids=slides.map(function(slide){return slide.id});
+  const tracks={intro:"assets/audio/inicio.mp3",ingreso:"assets/audio/ingreso.mp3",egreso:"assets/audio/gasto-egreso.mp3",cuentas:"assets/audio/cuentas-por-pagar.mp3",anticipo:"assets/audio/anticipo-pendiente.mp3"};
+  const transitionMs=560;
+  let currentScreen="intro";
+  let currentTrack="";
+  let isTransitioning=false;
+  let audioTimer=0;
+  function readSet(key){try{return new Set(JSON.parse(sessionStorage.getItem(key)||"[]"))}catch(e){return new Set()}}
+  const autoStarted=readSet("redal04-auto-started");
+  const heard=readSet("redal04-audio-heard");
+  const visited=new Set(["intro"]);
+  function saveSet(key,set){try{sessionStorage.setItem(key,JSON.stringify(Array.from(set)))}catch(e){}}
+  function setHint(id,show){document.querySelectorAll('.audio-player[data-track="'+id+'"] .audio-hint').forEach(function(hint){hint.classList.toggle("visible",show)})}
+  function updateAudioUI(){
+    const duration=Number.isFinite(player.duration)&&player.duration>0?player.duration:0;
+    const progress=duration?Math.max(0,Math.min(1,player.currentTime/duration)):0;
+    const playing=!player.paused&&!player.ended;
+    document.querySelectorAll(".audio-player").forEach(function(bar){
+      const id=bar.dataset.track;
+      const isCurrent=id===currentTrack;
+      const button=bar.querySelector(".audio-toggle");
+      const ring=bar.querySelector(".ring-progress");
+      const remain=bar.querySelector(".audio-remaining");
+      const active=isCurrent&&playing;
+      button.innerHTML=active?'<svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>':'<svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+      button.setAttribute("aria-label",active?"Detener audio":"Reproducir audio");
+      const left=isCurrent&&duration?Math.max(0,Math.ceil(duration-player.currentTime)):null;
+      remain.textContent=left===null?"-- s":left+" s";
+      ring.style.strokeDashoffset=String(132*(1-(isCurrent?progress:0)));
+    });
+  }
+  function stopAudio(){
+    player.pause();
+    try{player.currentTime=0}catch(e){}
+    currentTrack="";
+    updateAudioUI();
+  }
+  async function playTrack(id){
+    const src=tracks[id];
+    if(!src)return;
+    if(currentTrack!==id){player.pause();player.src=src;currentTrack=id}
+    else if(player.ended||(Number.isFinite(player.duration)&&player.currentTime>=player.duration)){player.currentTime=0}
+    updateAudioUI();
+    try{await player.play();setHint(id,false)}
+    catch(e){setHint(id,true)}
+    updateAudioUI();
+  }
+  function startAudioAfterEntry(id,delay){
+    window.clearTimeout(audioTimer);
+    if(!tracks[id])return;
+    if(heard.has(id)||autoStarted.has(id)){setHint(id,true);return}
+    setHint(id,false);
+    audioTimer=window.setTimeout(function(){
+      if(currentScreen!==id||autoStarted.has(id))return;
+      autoStarted.add(id);saveSet("redal04-auto-started",autoStarted);
+      playTrack(id);
+    },delay);
+  }
+  function setNavigation(activeId){
+    const index=Math.max(0,ids.indexOf(activeId));
+    const progress=(index/4)*73.8;
+    document.querySelectorAll(".screen").forEach(function(slide){
+      const line=slide.querySelector(".timeline-progress");
+      if(line)line.style.setProperty("--progress",progress+"%");
+      slide.querySelectorAll(".nav-button").forEach(function(button){
+        const target=button.dataset.go;
+        button.classList.toggle("visited",visited.has(target));
+        if(target===activeId){button.setAttribute("aria-current","step")}
+        else{button.removeAttribute("aria-current")}
+      });
+    });
+  }
+  function showScreen(id){
+    if(id===currentScreen||isTransitioning||!ids.includes(id))return;
+    const outgoing=document.getElementById(currentScreen);
+    const incoming=document.getElementById(id);
+    if(!outgoing||!incoming)return;
+    isTransitioning=true;
+    const forward=ids.indexOf(id)>ids.indexOf(currentScreen);
+    window.clearTimeout(audioTimer);
+    stopAudio();
+    outgoing.classList.remove("active");
+    outgoing.classList.add(forward?"leave-forward":"leave-back");
+    incoming.classList.add("active",forward?"enter-forward":"enter-back");
+    currentScreen=id;
+    visited.add(id);
+    setNavigation(id);
+    window.setTimeout(function(){
+      outgoing.classList.remove("leave-forward","leave-back");
+      incoming.classList.remove("enter-forward","enter-back");
+      isTransitioning=false;
+      const heading=incoming.querySelector("h1");
+      if(heading)heading.focus({preventScroll:true});
+      startAudioAfterEntry(id,1000);
+    },transitionMs);
+  }
+  document.querySelectorAll("[data-go]").forEach(function(button){
+    button.addEventListener("click",function(){showScreen(button.dataset.go)});
+  });
+  document.querySelectorAll(".audio-player").forEach(function(bar){
+    const id=bar.dataset.track;
+    bar.querySelector(".audio-toggle").addEventListener("click",function(){
+      window.clearTimeout(audioTimer);
+      autoStarted.add(id);saveSet("redal04-auto-started",autoStarted);
+      if(currentTrack===id&&!player.paused){stopAudio();setHint(id,true)}
+      else{playTrack(id)}
+    });
+  });
+  player.addEventListener("ended",function(){
+    if(!currentTrack)return;
+    heard.add(currentTrack);saveSet("redal04-audio-heard",heard);setHint(currentTrack,true);updateAudioUI();
+  });
+  ["loadedmetadata","durationchange","timeupdate","play","pause","ended"].forEach(function(name){player.addEventListener(name,updateAudioUI)});
+  document.addEventListener("keydown",function(event){
+    if(event.key==="Escape"&&currentScreen!=="intro")showScreen("intro");
+    if((event.key==="ArrowRight"||event.key==="ArrowLeft")&&!isTransitioning){
+      const index=ids.indexOf(currentScreen);
+      const next=event.key==="ArrowRight"?Math.min(ids.length-1,index+1):Math.max(0,index-1);
+      if(next!==index)showScreen(ids[next]);
+    }
+  });
+  updateAudioUI();
+  setNavigation("intro");
+  startAudioAfterEntry("intro",1000);
+})();
+</script>
+</body>
+</html>
